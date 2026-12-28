@@ -21,6 +21,8 @@ production project Vercel otomatis membangun versi baru. Untuk cPanel, lihat [DE
 | `SESSION_SECURE_COOKIE` | `true` |
 | `QRIS_SYNC_WINDOW_MINUTES` | `180` |
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | hasil `php artisan push:vapid-keys` |
+| `APP_TIMEZONE` | zona waktu kafe, misalnya `Asia/Makassar` (default `Asia/Jakarta`) |
+| `WHATSAPP_ENABLED`, `WHATSAPP_TOKEN` | opsional, token dari Fonnte |
 | `MIDTRANS_SERVER_KEY`, `MIDTRANS_IS_PRODUCTION` | dari dashboard Midtrans |
 
 ## Migrasi
