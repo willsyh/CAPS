@@ -19,6 +19,10 @@ return [
     | How far back to look for unpaid orders. QRIS orders expire after 15
     | minutes, so anything older is left for the cashier to handle manually.
     */
+    // Let the owner dashboard's polling trigger the sync, for hosts that have
+    // neither a queue worker nor a per-minute cron.
+    'sync_on_poll' => filter_var(env('QRIS_SYNC_ON_POLL', false), FILTER_VALIDATE_BOOLEAN),
+
     'sync_window_minutes' => (int) env('QRIS_SYNC_WINDOW_MINUTES', 30),
 
     /*

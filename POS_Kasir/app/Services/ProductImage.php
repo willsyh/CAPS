@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -12,7 +13,8 @@ use Illuminate\Support\Str;
  * The `products.image` column holds one of three things:
  *   null                  -> no photo, the UI draws a local placeholder
  *   https://...           -> an external URL the owner pasted in
- *   products/xxx.jpg      -> an uploaded file under storage/app/public
+ *   products/xxx.jpg      -> an uploaded file under storage/app/public, or a row
+ *                            in `menu_photos` when product_images is 'database'
  *
  * The three cases are distinguished by looking at the value, so old rows with
  * pasted URLs keep working and no migration is needed.
@@ -58,7 +60,9 @@ class ProductImage
             return $image;
         }
 
-        return '/storage/'.$image;
+        return self::storedInDatabase()
+            ? '/api/menu-photos/'.basename($image)
+            : '/storage/'.$image;
     }
 
     /**
@@ -155,19 +159,13 @@ class ProductImage
         $name = Str::random(20).'.'.$extension;
         $relative = self::DIRECTORY.'/'.$name;
 
-        $disk = Storage::disk('public');
-
-        if (! $disk->exists(self::DIRECTORY)) {
-            $disk->makeDirectory(self::DIRECTORY);
-        }
-
         $temporary = $file->getRealPath();
 
         if (self::canResize($file)) {
             $temporary = self::resize($temporary, $extension);
         }
 
-        $disk->put($relative, (string) file_get_contents($temporary));
+        self::write($relative, (string) file_get_contents($temporary), $extension);
 
         if ($temporary !== $file->getRealPath() && is_file($temporary)) {
             @unlink($temporary);
@@ -187,7 +185,44 @@ class ProductImage
             return;
         }
 
+        if (self::storedInDatabase()) {
+            DB::table('menu_photos')->where('path', $image)->delete();
+
+            return;
+        }
+
         Storage::disk('public')->delete($image);
+    }
+
+    private static function storedInDatabase(): bool
+    {
+        return config('filesystems.product_images') === 'database';
+    }
+
+    private static function write(string $path, string $contents, string $extension): void
+    {
+        if (self::storedInDatabase()) {
+            DB::table('menu_photos')->insert([
+                'path' => $path,
+                'mime' => match ($extension) {
+                    'png' => 'image/png',
+                    'webp' => 'image/webp',
+                    default => 'image/jpeg',
+                },
+                'contents' => base64_encode($contents),
+                'created_at' => now(),
+            ]);
+
+            return;
+        }
+
+        $disk = Storage::disk('public');
+
+        if (! $disk->exists(self::DIRECTORY)) {
+            $disk->makeDirectory(self::DIRECTORY);
+        }
+
+        $disk->put($path, $contents);
     }
 
     private static function canResize(UploadedFile $file): bool

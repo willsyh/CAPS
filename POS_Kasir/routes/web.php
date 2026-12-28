@@ -40,7 +40,7 @@ Route::get('/riwayat', [CustomerHistoryController::class, 'index'])->name('histo
 */
 
 Route::get('/login', [LoginController::class, 'show'])->name('login');
-Route::post('/login', [LoginController::class, 'store']);
+Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:10,1');
 Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 
 /*

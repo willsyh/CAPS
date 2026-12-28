@@ -3,6 +3,7 @@
 use App\Http\Controllers\CustomerHistoryController;
 use App\Http\Controllers\DiscountController;
 use App\Http\Controllers\KitchenController;
+use App\Http\Controllers\MenuPhotoController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\OwnerDashboardController;
 use App\Http\Controllers\PollingController;
@@ -26,6 +27,11 @@ use Illuminate\Support\Facades\Route;
 | routes run through the "web" middleware group to get session + CSRF support.
 |
 */
+
+// Outside the "web" group: a session cookie would stop the CDN from caching photos.
+Route::get('/menu-photos/{file}', [MenuPhotoController::class, 'show'])
+    ->where('file', '[A-Za-z0-9]+\.(jpg|jpeg|png|webp)')
+    ->name('menu-photos.show');
 
 Route::middleware('web')->group(function () {
     /* Customer facing */

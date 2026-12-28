@@ -74,6 +74,8 @@
             </form>
 
             <div class="portal-quick">
+                {{-- Signs in with the demo password, so it must never reach a public site. --}}
+                @unless (app()->isProduction())
                 <div class="portal-quick-title">ϟ Akses Cepat Demo (1-Click Login):</div>
                 <div class="portal-quick-grid" style="grid-template-columns: 1fr 1fr;">
                     <button type="button" class="portal-quick-button" onclick="quickLogin('owner_makanan')">
@@ -89,6 +91,7 @@
                         <span class="portal-dot" style="background:#7c3aed"></span>Dapur / KDS
                     </button>
                 </div>
+                @endunless
                 <div>
                     <a href="{{ route('menu') }}" class="portal-back">&larr; Kembali ke Menu Pelanggan</a>
                 </div>
@@ -99,11 +102,13 @@
 
 @push('scripts')
     <script>
+        @unless (app()->isProduction())
         function quickLogin(role) {
             document.getElementById('username').value = role;
             document.getElementById('password').value = 'password123';
             document.getElementById('loginForm').requestSubmit();
         }
+        @endunless
 
         function togglePasswordVisibility() {
             const input = document.getElementById('password');

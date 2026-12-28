@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SyncQrisPayments;
 use App\Models\CashShift;
 use App\Models\Category;
+use App\Services\QrisPaymentSyncService;
 use App\Support\ApiResponse;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class OwnerDashboardController extends Controller
 {
@@ -40,6 +44,8 @@ class OwnerDashboardController extends Controller
      */
     public function getActiveOrders(Request $request): JsonResponse
     {
+        $this->syncQrisPayments();
+
         $ownerTypes = $request->user()->ownerTypes();
 
         $orders = DB::table('sale_items as si')
@@ -411,5 +417,24 @@ class OwnerDashboardController extends Controller
         }
 
         return ApiResponse::success($result, $message);
+    }
+
+    /**
+     * Confirm paid QRIS orders, at most once per interval across all dashboards.
+     */
+    private function syncQrisPayments(): void
+    {
+        if (! config('qris.sync_on_poll')) {
+            return;
+        }
+
+        try {
+            if (Cache::add('qris-sync-on-poll', true, SyncQrisPayments::intervalSeconds())) {
+                app(QrisPaymentSyncService::class)->syncPending((int) config('qris.sync_window_minutes'));
+            }
+        } catch (Throwable $e) {
+            // The order list must keep loading when the gateway is down.
+            report($e);
+        }
     }
 }

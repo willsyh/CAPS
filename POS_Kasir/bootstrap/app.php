@@ -21,6 +21,12 @@ return Application::configure(basePath: dirname(__DIR__))
             'api/webhook/*',
         ]);
 
+        // Behind a TLS-terminating proxy the app sees plain HTTP. Only enable this
+        // where every request passes the proxy, or clients could fake their IP.
+        if ($proxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(at: $proxies);
+        }
+
         // Send unauthenticated visitors of the owner area back to the login form.
         $middleware->redirectGuestsTo(fn () => route('login'));
 

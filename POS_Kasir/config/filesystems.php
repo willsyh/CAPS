@@ -16,6 +16,12 @@ return [
     'default' => env('FILESYSTEM_DISK', 'local'),
 
     /*
+     * Where uploaded menu photos live: 'disk' (storage/app/public) or 'database',
+     * for hosts whose filesystem does not survive a redeploy.
+     */
+    'product_images' => env('PRODUCT_IMAGE_STORE', 'disk'),
+
+    /*
     |--------------------------------------------------------------------------
     | Filesystem Disks
     |--------------------------------------------------------------------------
